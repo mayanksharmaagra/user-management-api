@@ -90,7 +90,7 @@ class UserController(private val userService: UserService,private val addressSer
         )
     }
 
-    @PutMapping("/{id}/profile")
+    @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     fun updateUser(
         @PathVariable id: Long,

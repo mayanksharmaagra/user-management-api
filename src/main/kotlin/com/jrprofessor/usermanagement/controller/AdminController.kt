@@ -2,8 +2,11 @@ package com.jrprofessor.usermanagement.controller
 
 import com.jrprofessor.usermanagement.dto.request.user.UserResponse
 import com.jrprofessor.usermanagement.dto.response.ApiResponse
+import com.jrprofessor.usermanagement.dto.response.PageApiResponse
+import com.jrprofessor.usermanagement.dto.response.PageMeta
 import com.jrprofessor.usermanagement.service.AdminService
-import com.jrprofessor.usermanagement.service.UserService
+import com.jrprofessor.usermanagement.service.toResponse
+import org.springframework.data.domain.Page
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -21,7 +24,7 @@ class AdminController(private val adminService: AdminService) {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasRole('ADMIN')")
-    fun adminDashboard(): ResponseEntity<ApiResponse<String>>{
+    fun adminDashboard(): ResponseEntity<ApiResponse<String>> {
         println("ADMIN DASHBOARD METHOD EXECUTED")
         return ResponseEntity.ok(
             ApiResponse(
@@ -34,16 +37,26 @@ class AdminController(private val adminService: AdminService) {
     }
 
     @GetMapping("/users")
-    fun getAllUsers(): ResponseEntity<ApiResponse<List<UserResponse>>> {
+    fun getAllUsers(
+        @RequestParam(required = false) page: Int,
+        @RequestParam(required = false) size: Int,
+    ): ResponseEntity<PageApiResponse<UserResponse>> {
 
-        val users = adminService.getAllUsers()
+        val result = adminService.getAllUsers(page, size)
 
         return ResponseEntity.ok(
-            ApiResponse(
+            PageApiResponse(
                 statusCode = HttpStatus.OK.value(),
                 success = true,
                 message = "Users fetched successfully",
-                data = users
+                data = result.content.map { it.toResponse() },
+                meta = PageMeta(
+                    page = result.number,
+                    size = result.size,
+                    totalElements = result.totalElements,
+                    totalPages = result.totalPages,
+                    last = result.isLast
+                ),
             )
         )
     }
